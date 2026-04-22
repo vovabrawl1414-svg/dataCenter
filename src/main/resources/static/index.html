@@ -13,6 +13,23 @@
         .delete-all-btn:hover { background-color: #c82333; }
         .refresh-btn { background-color: #007bff; color: white; border: none; padding: 8px 15px; }
         .refresh-btn:hover { background-color: #0056b3; }
+
+        /* Стили для группы кнопок */
+        .button-group {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .button-group button {
+            margin: 0;
+        }
+
+        /* Чтобы текст "Нет жалоб" не прилипал к кнопкам */
+        .reports-container {
+            margin-top: 15px;
+        }
     </style>
 </head>
 <body>
@@ -34,9 +51,15 @@
 <div id="adminPanel" style="display:none">
     <div class="block">
         <h2>📋 Список жалоб</h2>
-        <button onclick="loadReports()" class="refresh-btn">🔄 Обновить</button>
-        <button onclick="deleteAllReports()" class="delete-all-btn" id="deleteAllBtn">🗑️ Удалить все жалобы</button>
-        <div id="reportsList"></div>
+
+        <!-- Группа кнопок: Обновить слева, Удалить все справа -->
+        <div class="button-group">
+            <button onclick="loadReports()" class="refresh-btn">🔄 Обновить</button>
+            <button onclick="deleteAllReports()" class="delete-all-btn" id="deleteAllBtn">🗑️ Удалить все жалобы</button>
+        </div>
+
+        <!-- Контейнер для списка жалоб -->
+        <div id="reportsList" class="reports-container"></div>
     </div>
 </div>
 
