@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Репорты</title>
+    <meta charset="UTF-8">
+    <link rel="icon" href="data:,">  <!-- ← убирает ошибку с favicon -->
+    <style>
+        body { font-family: Arial; padding: 20px; }
+        .block { border: 1px solid #ccc; padding: 15px; margin: 10px 0; }
+        button { cursor: pointer; margin: 5px; }
+        input, textarea { width: 300px; padding: 5px; margin: 5px 0; }
+    </style>
+</head>
+<body>
+
+<div class="block">
+    <h2>📝 Отправить жалобу</h2>
+    <input type="text" id="userName" placeholder="Твоё имя"><br>
+    <textarea id="userText" rows="3" placeholder="На кого жалуешься?"></textarea><br>
+    <button onclick="sendReport()">📤 Отправить</button>
+    <div id="sendMsg"></div>
+</div>
+
+<div class="block" id="adminLoginBlock">
+    <h2>👑 Админ панель</h2>
+    <input type="password" id="adminPass" placeholder="Пароль">
+    <button onclick="adminLogin()">🔓 Войти</button>
+</div>
+
+<div id="adminPanel" style="display:none">
+    <div class="block">
+        <h2>📋 Список жалоб</h2>
+        <button onclick="loadReports()">🔄 Обновить</button>
+        <div id="reportsList"></div>
+    </div>
+</div>
+
+<script>
+    let adminPassword = null;
+
+    // ==========================================
+    // ОТПРАВИТЬ РЕПОРТ (работает для всех)
+    // ==========================================
+    async function sendReport() {
+        const name = document.getElementById('userName').value;
+        const text = document.getElementById('userText').value;
+
+        if (!name || !text) {
+            document.getElementById('sendMsg').innerHTML = '❌ Заполни оба поля!';
+            document.getElementById('sendMsg').style.color = 'red';
+            return;
+        }
+
+        try {
+            // ВАЖНО: отправляем на /reports (без /admin)
+            const response = await fetch('/reports', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ name: name, text: text })
+            });
+
+            if (response.ok) {
+                document.getElementById('sendMsg').innerHTML = '✅ Отправлено!';
+                document.getElementById('sendMsg').style.color = 'green';
+                document.getElementById('userName').value = '';
+                document.getElementById('userText').value = '';
+                setTimeout(() => document.getElementById('sendMsg').innerHTML = '', 2000);
+            } else {
+                document.getElementById('sendMsg').innerHTML = '❌ Ошибка сервера';
+                document.getElementById('sendMsg').style.color = 'red';
+            }
+        } catch (error) {
+            document.getElementById('sendMsg').innerHTML = '❌ Сервер не запущен';
+            document.getElementById('sendMsg').style.color = 'red';
+        }
+    }
+
+    // ==========================================
+    // ВХОД АДМИНА
+    // ==========================================
+    async function adminLogin() {
+        const pass = document.getElementById('adminPass').value;
+
+        // ОТЛАДКА: смотрим что ввели
+        console.log("1. Введённый пароль в поле:", pass);
+        console.log("2. Длина пароля:", pass.length);
+
+        try {
+            const response = await fetch('/admin/check', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ password: pass })
+            });
+
+            const result = await response.json();
+            console.log("3. Ответ сервера:", result);
+
+            if (result.success) {
+                console.log("4. УСПЕХ! Входим...");
+                adminPassword = pass;
+                document.getElementById('adminPanel').style.display = 'block';
+                document.getElementById('adminLoginBlock').style.display = 'none';
+                loadReports();
+            } else {
+                console.log("4. НЕВЕРНЫЙ ПАРОЛЬ по мнению сервера");
+                alert('❌ Неверный пароль!');
+            }
+        } catch (error) {
+            console.error("Ошибка:", error);
+            alert('❌ Ошибка подключения к серверу');
+        }
+    }
+    
+
+    // ==========================================
+    // ЗАГРУЗИТЬ РЕПОРТЫ (только для админа)
+    // ==========================================
+    async function loadReports() {
+        if (!adminPassword) return;
+
+        try {
+            const response = await fetch('/admin/reports', {
+                headers: { 'X-Password': adminPassword }
+            });
+
+            if (response.status === 401) {
+                alert('Неверный пароль!');
+                return;
+            }
+
+            const reports = await response.json();
+            const container = document.getElementById('reportsList');
+
+            if (reports.length === 0) {
+                container.innerHTML = '<p>📭 Нет жалоб</p>';
+                return;
+            }
+
+            let html = '';
+            for (let i = reports.length - 1; i >= 0; i--) {
+                const r = reports[i];
+                html += `
+                    <div style="border:1px solid #ddd; margin:10px 0; padding:10px">
+                        <b>👤 ${escapeHtml(r.name)}</b> | <small>${escapeHtml(r.time)}</small><br>
+                        📝 ${escapeHtml(r.text)}<br>
+                        <button onclick="deleteReport(${r.id})">🗑️ Удалить</button>
+                    </div>
+                `;
+            }
+            container.innerHTML = html;
+        } catch (error) {
+            console.error('Ошибка:', error);
+        }
+    }
+
+    // ==========================================
+    // УДАЛИТЬ РЕПОРТ (только для админа)
+    // ==========================================
+    async function deleteReport(id) {
+        if (!confirm('Удалить эту жалобу?')) return;
+
+        try {
+            await fetch('/admin/reports/' + id, {
+                method: 'DELETE',
+                headers: { 'X-Password': adminPassword }
+            });
+            loadReports();
+        } catch (error) {
+            alert('Ошибка при удалении');
+        }
+    }
+
+    function escapeHtml(text) {
+        const div = document.createElement('div');
+        div.textContent = text;
+        return div.innerHTML;
+    }
+
+    // Enter в поле пароля
+    document.getElementById('adminPass').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') adminLogin();
+    });
+</script>
+
+</body>
+</html>
