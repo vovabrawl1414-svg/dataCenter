@@ -76,4 +76,21 @@ public class ReportController {
         response.put("ok", true);
         return ResponseEntity.ok(response);
     }
+
+    @DeleteMapping("/admin/reports/all")
+    public ResponseEntity<?> deleteAllReport(@RequestHeader(value = "X-Password", required = false) String password) {
+        // Убираем пробелы
+        if (password != null) {
+            password = password.trim();
+        }
+
+        if (password == null || !ADMIN_PASSWORD.equals(password)) {
+            return ResponseEntity.status(401).body("Неверный пароль!");
+        }
+
+        reports.clear();
+        Map<String, Object> response = new HashMap<>();
+        response.put("ok", true);
+        return ResponseEntity.ok(response);
+    }
 }

@@ -55,7 +55,7 @@
         <!-- Группа кнопок: Обновить слева, Удалить все справа -->
         <div class="button-group">
             <button onclick="loadReports()" class="refresh-btn">🔄 Обновить</button>
-            <button onclick="deleteAllReports()" class="delete-all-btn" id="deleteAllBtn">🗑️ Удалить все жалобы</button>
+            <button onclick="deleteAllReport()" class="delete-all-btn" id="deleteAllBtn">🗑️ Удалить все жалобы</button>
         </div>
 
         <!-- Контейнер для списка жалоб -->
@@ -208,36 +208,24 @@
     // ==========================================
     // УДАЛИТЬ ВСЕ РЕПОРТЫ (только для админа)
     // ==========================================
-    async function deleteAllReports() {
-        // Подтверждение действия с предупреждением
-        const confirmed = confirm('⚠️ ВНИМАНИЕ! ⚠️\n\nВы действительно хотите удалить ВСЕ жалобы?\nЭто действие нельзя отменить!');
-
-        if (!confirmed) return;
+    async function deleteAllReport() {
+        if (!confirm('Удалить все жалобы?')) return;
 
         try {
-            const response = await fetch('/admin/reports', {
+            const response = await fetch('/admin/reports/all', {
                 method: 'DELETE',
                 headers: { 'X-Password': adminPassword }
             });
 
             if (response.ok) {
-                alert('✅ Все жалобы успешно удалены!');
-                loadReports(); // Обновляем список (он будет пустым)
+                loadReports();
             } else if (response.status === 401) {
-                alert('❌ Ошибка авторизации. Возможно, пароль изменился.');
-                // Опционально: выходим из админки
-                adminPassword = null;
-                document.getElementById('adminPanel').style.display = 'none';
-                document.getElementById('adminLoginBlock').style.display = 'block';
-                document.getElementById('adminPass').value = '';
-            } else if (response.status === 404) {
-                alert('❌ Эндпоинт для удаления всех жалоб не найден на сервере.\n\nУбедитесь, что на сервере реализован DELETE /admin/reports');
+                alert('Ошибка авторизации');
             } else {
-                alert('❌ Ошибка при удалении всех жалоб. Статус: ' + response.status);
+                alert('Ошибка при удалении');
             }
         } catch (error) {
-            console.error('Ошибка при удалении всех жалоб:', error);
-            alert('❌ Ошибка подключения к серверу');
+            alert('Ошибка при удалении');
         }
     }
 
