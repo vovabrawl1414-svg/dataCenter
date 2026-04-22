@@ -9,6 +9,10 @@
         .block { border: 1px solid #ccc; padding: 15px; margin: 10px 0; }
         button { cursor: pointer; margin: 5px; }
         input, textarea { width: 300px; padding: 5px; margin: 5px 0; }
+        .delete-all-btn { background-color: #dc3545; color: white; border: none; padding: 8px 15px; }
+        .delete-all-btn:hover { background-color: #c82333; }
+        .refresh-btn { background-color: #007bff; color: white; border: none; padding: 8px 15px; }
+        .refresh-btn:hover { background-color: #0056b3; }
     </style>
 </head>
 <body>
@@ -30,7 +34,8 @@
 <div id="adminPanel" style="display:none">
     <div class="block">
         <h2>📋 Список жалоб</h2>
-        <button onclick="loadReports()">🔄 Обновить</button>
+        <button onclick="loadReports()" class="refresh-btn">🔄 Обновить</button>
+        <button onclick="deleteAllReports()" class="delete-all-btn" id="deleteAllBtn">🗑️ Удалить все жалобы</button>
         <div id="reportsList"></div>
     </div>
 </div>
@@ -110,7 +115,7 @@
             alert('❌ Ошибка подключения к серверу');
         }
     }
-    
+
 
     // ==========================================
     // ЗАГРУЗИТЬ РЕПОРТЫ (только для админа)
@@ -160,13 +165,56 @@
         if (!confirm('Удалить эту жалобу?')) return;
 
         try {
-            await fetch('/admin/reports/' + id, {
+            const response = await fetch('/admin/reports/' + id, {
                 method: 'DELETE',
                 headers: { 'X-Password': adminPassword }
             });
-            loadReports();
+
+            if (response.ok) {
+                loadReports();
+            } else if (response.status === 401) {
+                alert('Ошибка авторизации');
+            } else {
+                alert('Ошибка при удалении');
+            }
         } catch (error) {
             alert('Ошибка при удалении');
+        }
+    }
+
+    // ==========================================
+    // УДАЛИТЬ ВСЕ РЕПОРТЫ (только для админа)
+    // ==========================================
+    async function deleteAllReports() {
+        // Подтверждение действия с предупреждением
+        const confirmed = confirm('⚠️ ВНИМАНИЕ! ⚠️\n\nВы действительно хотите удалить ВСЕ жалобы?\nЭто действие нельзя отменить!');
+
+        if (!confirmed) return;
+
+        try {
+            const response = await fetch('/admin/reports', {
+                method: 'DELETE',
+                headers: { 'X-Password': adminPassword }
+            });
+
+            if (response.ok) {
+                alert('✅ Все жалобы успешно удалены!');
+                loadReports(); // Обновляем список (он будет пустым)
+            } else if (response.status === 401) {
+                alert('❌ Ошибка авторизации. Возможно, пароль изменился.');
+                // Опционально: выходим из админки
+                adminPassword = null;
+                document.getElementById('adminPanel').style.display = 'none';
+                document.getElementById('adminLoginBlock').style.display = 'block';
+                document.getElementById('adminPass').value = '';
+            } else if (response.status === 404) {
+                alert('❌ Эндпоинт для удаления всех жалоб не найден на сервере.\n\nУбедитесь, что на сервере реализован DELETE /admin/reports');
+            } else {
+                alert('❌ Ошибка при удалении всех жалоб. Статус: ' + response.status);
+            }
+        } catch (error) {
+            console.error('Ошибка при удалении всех жалоб:', error);
+            alert('❌ Ошибка подключения к серверу');
         }
     }
 
