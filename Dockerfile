@@ -1,8 +1,9 @@
-FROM maven:3-openjdk-17 AS build
+FROM gradle:7.6-jdk17 AS build
+WORKDIR /app
 COPY . .
-RUN mvn clean package -DskipTests
+RUN gradle build -x test
 
 FROM openjdk:17.0.1-jdk-slim
-COPY --from=build /target/*.jar app.jar
+COPY --from=build /app/build/libs/*.jar app.jar
 EXPOSE 8080
 ENTRYPOINT ["java", "-jar", "app.jar"]
